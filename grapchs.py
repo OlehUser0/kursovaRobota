@@ -1,10 +1,43 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 import seaborn as sns
 
-df = pd.read_csv("jobs_clean.csv", parse_dates=["first_seen"])
-skills_enriched = pd.read_csv("skills_enriched.csv")
+JOBS_FILE = Path("jobs_clean.csv")
+SKILLS_FILE = Path("skills_enriched.csv")
+PREP_SCRIPT = Path("code.py")
+
+if not JOBS_FILE.exists() or not SKILLS_FILE.exists():
+    print("[УВАГА] Підготовлені CSV-файли не знайдено. Пробую спершу запустити code.py...")
+
+    if not PREP_SCRIPT.exists():
+        print(
+            "[ПОМИЛКА] Файл 'code.py' не знайдено у поточній папці.\n"
+            "Схоже, ви ще не створили або не запустили спершу code.py для підготовки даних."
+        )
+        sys.exit(1)
+
+    try:
+        subprocess.run([sys.executable, str(PREP_SCRIPT)], check=True)
+    except subprocess.CalledProcessError:
+        print(
+            "\n[ПОМИЛКА] Не вдалося виконати 'code.py'.\n"
+            "Перевірте, чи немає помилок у code.py, та запустіть його вручну перед grapchs.py."
+        )
+        sys.exit(1)
+
+    if not JOBS_FILE.exists() or not SKILLS_FILE.exists():
+        print(
+            "[ПОМИЛКА] Скрипт 'code.py' відпрацював, але файли jobs_clean.csv / skills_enriched.csv не створено."
+        )
+        sys.exit(1)
+
+df = pd.read_csv(JOBS_FILE, parse_dates=["first_seen"])
+skills_enriched = pd.read_csv(SKILLS_FILE)
 
 sns.set_theme(style="whitegrid", palette="viridis")
 plt.rcParams["figure.dpi"] = 120
@@ -25,13 +58,19 @@ country_counts = df["search_country"].value_counts()
 bars = ax.bar(
     country_counts.index,
     country_counts.values,
-    color=sns.color_palette("Blues_r", len(country_counts))
+    color=sns.color_palette("Blues_r", len(country_counts)),
 )
 ax.set_title("Розподіл IT/Data вакансій за країнами", fontsize=13, fontweight="bold")
 ax.set_ylabel("Кількість вакансій")
 for bar in bars:
     h = bar.get_height()
-    ax.text(bar.get_x() + bar.get_width() / 2, h + 120, f"{h:,}\n({h/len(df)*100:.1f}%)", ha="center", fontsize=9)
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        h + 120,
+        f"{h:,}\n({h/len(df)*100:.1f}%)",
+        ha="center",
+        fontsize=9,
+    )
 ax.set_ylim(0, country_counts.max() * 1.15)
 plt.tight_layout()
 plt.savefig("fig1_countries.png", dpi=300)
@@ -67,9 +106,15 @@ plt.close()
 fig, ax = plt.subplots(figsize=(10, 5.5))
 order_cats = df.groupby("title_category")["skills_count"].median().sort_values(ascending=False).index
 sns.boxplot(
-    data=df, x="skills_count", y="title_category",
-    order=order_cats, hue="title_category", showfliers=False,
-    palette="Set2", legend=False, ax=ax
+    data=df,
+    x="skills_count",
+    y="title_category",
+    order=order_cats,
+    hue="title_category",
+    showfliers=False,
+    palette="Set2",
+    legend=False,
+    ax=ax,
 )
 ax.set_title("Розподіл кількості навичок за категоріями посад (без викидів)", fontsize=13, fontweight="bold")
 ax.set_xlabel("Кількість навичок (медіана та міжквартильний розмах)")
@@ -80,8 +125,16 @@ plt.close()
 
 fig, ax = plt.subplots(figsize=(11, 9))
 sns.heatmap(
-    corr_matrix, annot=True, fmt=".2f", annot_kws={"size": 8},
-    cmap="coolwarm", center=0, vmin=-0.3, vmax=0.6, linewidths=0.5, ax=ax
+    corr_matrix,
+    annot=True,
+    fmt=".2f",
+    annot_kws={"size": 8},
+    cmap="coolwarm",
+    center=0,
+    vmin=-0.3,
+    vmax=0.6,
+    linewidths=0.5,
+    ax=ax,
 )
 ax.set_title("Матриця сумісності топ-15 навичок (коефіцієнт кореляції)", fontsize=13, fontweight="bold")
 plt.xticks(rotation=45, ha="right")
