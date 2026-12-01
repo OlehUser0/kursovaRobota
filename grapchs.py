@@ -3,6 +3,9 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+df = pd.read_csv("jobs_clean.csv", parse_dates=["first_seen"])
+skills_enriched = pd.read_csv("skills_enriched.csv")
+
 sns.set_theme(style="whitegrid", palette="viridis")
 plt.rcParams["figure.dpi"] = 120
 
@@ -32,7 +35,7 @@ for bar in bars:
 ax.set_ylim(0, country_counts.max() * 1.15)
 plt.tight_layout()
 plt.savefig("fig1_countries.png", dpi=300)
-plt.show()
+plt.close()
 
 fig, ax = plt.subplots(figsize=(9, 5.5))
 top15_pct = (top15_skills / total_jobs_with_skills * 100).sort_values()
@@ -45,7 +48,7 @@ for bar in bars:
 ax.set_xlim(0, top15_pct.max() * 1.15)
 plt.tight_layout()
 plt.savefig("fig2_top15_skills.png", dpi=300)
-plt.show()
+plt.close()
 
 fig, ax = plt.subplots(figsize=(8.5, 4.5))
 sns.histplot(df["skills_count"], bins=40, kde=True, color="#3b7a57", ax=ax)
@@ -59,7 +62,7 @@ ax.set_ylabel("Кількість вакансій")
 ax.legend()
 plt.tight_layout()
 plt.savefig("fig3_skills_hist.png", dpi=300)
-plt.show()
+plt.close()
 
 fig, ax = plt.subplots(figsize=(10, 5.5))
 order_cats = df.groupby("title_category")["skills_count"].median().sort_values(ascending=False).index
@@ -73,7 +76,7 @@ ax.set_xlabel("Кількість навичок (медіана та міжкв
 ax.set_ylabel("")
 plt.tight_layout()
 plt.savefig("fig4_skills_boxplot.png", dpi=300)
-plt.show()
+plt.close()
 
 fig, ax = plt.subplots(figsize=(11, 9))
 sns.heatmap(
@@ -83,7 +86,7 @@ sns.heatmap(
 ax.set_title("Матриця сумісності топ-15 навичок (коефіцієнт кореляції)", fontsize=13, fontweight="bold")
 plt.xticks(rotation=45, ha="right")
 plt.savefig("fig5_skills_heatmap.png", dpi=300, bbox_inches="tight")
-plt.show()
+plt.close()
 
 fig, ax = plt.subplots(figsize=(8, 4))
 daily_counts = df.groupby(df["first_seen"].dt.strftime("%Y-%m-%d (%a)")).size()
@@ -97,4 +100,6 @@ for bar in bars:
 ax.set_ylim(0, daily_counts.max() * 1.15)
 plt.tight_layout()
 plt.savefig("fig6_daily_counts.png", dpi=300)
-plt.show()
+plt.close()
+
+print("[OK] Усі 6 графіків (fig1_countries.png ... fig6_daily_counts.png) успішно збережено!")
