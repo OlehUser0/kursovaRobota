@@ -1,7 +1,8 @@
+import kagglehub
 import numpy as np
 import pandas as pd
-import kagglehub
 from pathlib import Path
+
 
 path = kagglehub.dataset_download("asaniczka/data-science-job-postings-and-skills")
 DATA = Path(path)
@@ -12,12 +13,15 @@ skills = pd.read_csv(DATA / "job_skills.csv")
 full = postings.merge(skills, on="job_link", how="left", validate="one_to_one")
 full["skills_count"] = full["job_skills"].str.split(",").str.len()
 
+
 rows_before, cols_before = full.shape
 na_before = int(full.isna().sum().sum())
 unique_titles_before = full["job_title"].nunique()
 
+
 const_cols = ["last_status", "got_summary", "got_ner", "is_being_worked"]
 df = full.drop(columns=const_cols).copy()
+
 
 df["first_seen"] = pd.to_datetime(df["first_seen"])
 df["last_processed_time"] = pd.to_datetime(df["last_processed_time"])
@@ -25,12 +29,14 @@ df["job_title_clean"] = df["job_title"].str.strip().str.lower()
 df["company_clean"] = df["company"].str.strip()
 df["job_location"] = df["job_location"].fillna("Unknown").str.strip()
 
+
 df = df.sort_values("first_seen")
 dups_removed = int(df.duplicated(subset=["job_title_clean", "company_clean", "job_location"]).sum())
 df = df.drop_duplicates(subset=["job_title_clean", "company_clean", "job_location"], keep="first")
 
 df["job_skills"] = df["job_skills"].fillna("")
 df["skills_count"] = np.where(df["job_skills"] == "", 0, df["job_skills"].str.split(",").str.len())
+
 
 non_it_pattern = (
     r"\bnurse\b|registered nurse|therapist|pharmacist|physician|dental|"
@@ -56,6 +62,11 @@ print(f"• Видалено прихованих дублікатів: {dups_re
 print(f"• Відфільтровано не-ІТ вакансій (шум): {non_it_removed}")
 print(f"• Діапазон дат first_seen: {df['first_seen'].min().date()} — {df['first_seen'].max().date()}")
 print("=" * 60)
+
+
+df["first_seen_weekday"] = df["first_seen"].dt.day_name()
+
+
 t = df["job_title_clean"]
 cat_conditions = [
     t.str.contains(r"machine learning|\bml\b|mlops|\bmls\b|\bai\b|artificial intelligence|deep learning|nlp|computer vision"),
@@ -77,6 +88,7 @@ cat_choices = [
 ]
 df["title_category"] = np.select(cat_conditions, cat_choices, default="Other")
 
+
 sen_conditions = [
     t.str.contains(r"\b(?:vp|vice president|director|head of|chief)\b"),
     t.str.contains(r"\b(?:manager|mgr)\b"),
@@ -87,6 +99,7 @@ sen_conditions = [
 ]
 sen_choices = ["Executive / Director", "Manager", "Principal / Staff", "Lead", "Senior", "Junior / Entry"]
 df["title_seniority"] = np.select(sen_conditions, sen_choices, default="Middle / Unspecified")
+
 
 skills_long = (
     df.loc[df["job_skills"] != "", ["job_link", "job_skills"]]
@@ -101,7 +114,7 @@ skills_enriched = skills_long.merge(
     on="job_link", how="inner", validate="many_to_one"
 )
 
-print("=" * 62)
+print("\n" + "=" * 62)
 print("ЕТАП 2.3: ІНЖЕНЕРІЯ ОЗНАК ТА РЕЗУЛЬТАТИ ДРУГОГО MERGE")
 print("=" * 62)
 
@@ -124,3 +137,7 @@ print(f"• Розмір збагаченої таблиці skills_enriched: {s
 print(f"• Кількість унікальних навичок у базі: {skills_enriched['skill'].nunique():,}")
 print(f"• Медіана / Середнє навичок на вакансію: {df['skills_count'].median():.0f} / {df['skills_count'].mean():.1f}")
 print("=" * 62)
+
+df.to_csv("jobs_clean.csv", index=False)
+skills_enriched.to_csv("skills_enriched.csv", index=False)
+print("\n[OK] Файли jobs_clean.csv та skills_enriched.csv успішно збережено!")
