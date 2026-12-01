@@ -1,5 +1,16 @@
 import numpy as np
 import pandas as pd
+import kagglehub
+from pathlib import Path
+
+path = kagglehub.dataset_download("asaniczka/data-science-job-postings-and-skills")
+DATA = Path(path)
+
+postings = pd.read_csv(DATA / "job_postings.csv")
+skills = pd.read_csv(DATA / "job_skills.csv")
+
+full = postings.merge(skills, on="job_link", how="left", validate="one_to_one")
+full["skills_count"] = full["job_skills"].str.split(",").str.len()
 
 rows_before, cols_before = full.shape
 na_before = int(full.isna().sum().sum())
